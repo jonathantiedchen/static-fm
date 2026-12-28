@@ -25,6 +25,23 @@ final class Prefs {
         return Math.floorMod(sp.getInt("reaction", 1), REACTIONS.length);
     }
 
+    boolean clock() {
+        return sp.getBoolean("clock", true);
+    }
+
+    /** "12", "24" or "system". */
+    String clockFormat() {
+        return sp.getString("clockFormat", "system");
+    }
+
+    /** The clock's settings as install.sh sends them; null or an unknown word leaves a setting as it was. */
+    void setClock(String clock, String format) {
+        SharedPreferences.Editor edit = sp.edit();
+        if ("on".equals(clock) || "off".equals(clock)) edit.putBoolean("clock", "on".equals(clock));
+        if ("12".equals(format) || "24".equals(format) || "system".equals(format)) edit.putString("clockFormat", format);
+        edit.apply();
+    }
+
     void set(int style, int palette, int reaction) {
         sp.edit().putInt("style", Math.floorMod(style, Painter.STYLES))
                 .putInt("palette", Math.floorMod(palette, Palette.ALL.length))

@@ -84,6 +84,23 @@ public class PartsTest {
     }
 
     @Test
+    public void theClockAlwaysHasTwoDigitHours() {
+        assertEquals("00:05", ClockText.of(0, 5, true));
+        assertEquals("09:30", ClockText.of(9, 30, true));
+        assertEquals("12:05", ClockText.of(0, 5, false));
+        assertEquals("12:00", ClockText.of(12, 0, false));
+        assertEquals("01:00", ClockText.of(13, 0, false));
+    }
+
+    @Test
+    public void theClockFollowsTheTvUnlessTold() {
+        assertTrue(ClockText.is24("system", true));
+        assertTrue(!ClockText.is24("system", false));
+        assertTrue(ClockText.is24("24", false));
+        assertTrue(!ClockText.is24("12", true));
+    }
+
+    @Test
     public void theTrackLineJoinsTitleAndArtistAndFitsTheCorner() {
         assertEquals("Go - The Chemical Brothers", NowPlaying.line("Go", " The Chemical Brothers "));
         assertEquals("Go", NowPlaying.line("Go", ""));
