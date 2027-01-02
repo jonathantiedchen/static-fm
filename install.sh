@@ -24,7 +24,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 PKG=io.github.cleanyourtv.staticfm
-if [ "${1:-}" = --help ]; then sed -n '2,/^set /{/^set /!s/^# \{0,1\}//p}' install.sh; exit 0; fi
+if [ "${1:-}" = --help ]; then sed -n '2,/^set /{/^set /!s/^# \{0,1\}//p;}' install.sh; exit 0; fi
 extras=
 case "${CLOCK:-}" in
   '') ;;
