@@ -9,14 +9,17 @@ import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import java.util.Calendar;
+import java.util.TimeZone;
 
 /**
  * Renders on its own thread up to 30 times a second: reads the sound, steps the envelopes, paints the
  * 960x540 frame and scales it to the screen without filtering, so every glyph stays a crisp block of pixels.
- * A card names the track that is playing; a line naming the current choices fades in after each change.
+ * A card names the track that is playing, another shows the time; a line naming the current choices fades in after each change.
  */
 public class GrainView extends SurfaceView implements SurfaceHolder.Callback {
     private static final long FRAME_MS = 33, LABEL_MS = 3500;
@@ -43,6 +46,9 @@ public class GrainView extends SurfaceView implements SurfaceHolder.Callback {
     private NowPlaying nowPlaying;
     private String track;
     private long trackCheckedAt;
+    private boolean is24;
+    private final Calendar calendar = Calendar.getInstance();
+    private final Rect digits = new Rect();
     private volatile long labelUntil;
     private int frames;
     private long lastFrameMs;
@@ -98,8 +104,11 @@ public class GrainView extends SurfaceView implements SurfaceHolder.Callback {
                 trackCheckedAt = now;
                 if (nowPlaying == null) nowPlaying = new NowPlaying(getContext());
                 track = nowPlaying.read();
+                is24 = ClockText.is24(prefs.clockFormat(), DateFormat.is24HourFormat(getContext()));
+                calendar.setTimeZone(TimeZone.getDefault());
             }
             if (track != null) drawTrackCard(canvas);
+            if (prefs.clock()) drawClockCard(canvas);
             long left = labelUntil - now;
             if (left > 0 && labelText != null) {
                 label.setTextSize(canvas.getHeight() / 36f);
@@ -134,12 +143,9 @@ public class GrainView extends SurfaceView implements SurfaceHolder.Callback {
         float timeW = elapsed == null ? 0 : label.measureText(total);
         float rowW = elapsed == null ? 0 : timeW * 2 + barW + gap * 4;
         float cardW = Math.max(titleW, rowW) + pad * 2;
-        float cardH = pad * 2 + titleSize + (elapsed == null ? 0 : gap * 2 + timeSize);
+        float cardH = cardHeight(h, elapsed != null);
         float left = w * 0.04f, top = h * 0.05f;
-        box.set(left, top, left + cardW, top + cardH);
-        card.setStyle(Paint.Style.FILL);
-        card.setColor(0xF0121317);
-        canvas.drawRoundRect(box, h / 90f, h / 90f, card);
+        drawCard(canvas, left, top, left + cardW, top + cardH);
 
         float x = left + pad, y = box.top + pad + titleSize * 0.82f;
         label.setTextSize(titleSize);
@@ -159,6 +165,36 @@ public class GrainView extends SurfaceView implements SurfaceHolder.Callback {
         card.setColor(0xD0E2DCCD);
         box.set(barX, barY - thick / 2, barX + barW * Math.max(0, Math.min(1, fraction)), barY + thick / 2);
         canvas.drawRoundRect(box, thick, thick, card);
+    }
+
+    /**
+     * The time in the top right, on the same card as the track and as tall: with the track card's own height
+     * while one shows, else the height it has with a progress row.
+     */
+    private void drawClockCard(Canvas canvas) {
+        float w = canvas.getWidth(), h = canvas.getHeight();
+        float cardH = cardHeight(h, track == null || nowPlaying.durationMs > 0);
+        calendar.setTimeInMillis(System.currentTimeMillis());
+        String time = ClockText.of(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), is24);
+        label.setTextSize(cardH);
+        float pad = h / 60f, right = w * 0.96f, top = h * 0.05f;
+        float left = right - label.measureText(time) - pad * 2;
+        drawCard(canvas, left, top, right, top + cardH);
+        label.getTextBounds("0", 0, 1, digits);
+        label.setColor(0xFFE2DCCD);
+        canvas.drawText(time, left + pad, top + cardH / 2 - digits.exactCenterY(), label);
+    }
+
+    private static float cardHeight(float h, boolean progress) {
+        return h / 60f * 2 + h / 46f + (progress ? h / 110f * 2 + h / 62f : 0);
+    }
+
+    private void drawCard(Canvas canvas, float left, float top, float right, float bottom) {
+        float radius = canvas.getHeight() / 90f;
+        box.set(left, top, right, bottom);
+        card.setStyle(Paint.Style.FILL);
+        card.setColor(0xF0121317);
+        canvas.drawRoundRect(box, radius, radius, card);
     }
 
     /** The GPU canvas scales the frame to the screen far faster than the CPU one; the CPU one is the fallback. */

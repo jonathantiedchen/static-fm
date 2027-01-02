@@ -2,7 +2,7 @@
 
 Music in ASCII: whatever the TV plays (Spotify, YouTube, any app) drawn live in small characters on a dark
 screen, as a card on Home and as the TV's screensaver. Seven styles, four muted colour sets, and a small card
-naming the track that is playing.
+naming the track that is playing. A clock sits in the opposite corner.
 
 ![Static FM's Ocean Drive style on a TV, with the track card](screenshot.jpg)
 
@@ -68,6 +68,20 @@ TV_HOST=<tv ip> ./install.sh
 It builds the APK, installs it, grants `RECORD_AUDIO` and notification access over ADB (so the TV asks for
 neither) and opens it. `SCREENSAVER=1` also makes it the screensaver. Without ADB, the first open asks for the
 sound permission on screen; notification access is in the TV's settings under Apps > Special app access.
+
+### Clock
+
+The clock shows hours and minutes in the top right, on the same card as the track and as tall. Hours always have
+two digits. It is on by default and follows the TV's 12-hour or 24-hour setting. The 12-hour clock shows no AM or
+PM. The app has no settings screen, so change the clock with `install.sh`:
+
+```bash
+TV_HOST=<tv ip> CLOCK=off ./install.sh          # or CLOCK=on
+TV_HOST=<tv ip> CLOCK_FORMAT=24 ./install.sh    # or 12, or system
+```
+
+A choice stays on the TV until you change it. `./install.sh --help` lists every option, with the question for a
+coding agent to ask.
 
 To build only: `./gradlew assembleRelease`; the JVM tests run with
 `./gradlew testReleaseUnitTest`.

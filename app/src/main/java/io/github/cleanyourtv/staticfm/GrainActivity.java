@@ -19,6 +19,8 @@ public class GrainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // install.sh: am start ... --es clock off --es clock_format 24
+        new Prefs(this).setClock(getIntent().getStringExtra("clock"), getIntent().getStringExtra("clock_format"));
         view = new GrainView(this);
         setContentView(view);
         hideSystemUi();
